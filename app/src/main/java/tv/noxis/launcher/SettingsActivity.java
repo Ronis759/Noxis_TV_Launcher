@@ -98,10 +98,11 @@ public class SettingsActivity extends Activity {
             case P_SAFE: buildSafe(); break;
             case P_BACKUP: buildBackup(); break;
             case P_SYS: buildSys(); break;
-            case P_ABOUT: buildAbout(); break;
             default:
+                // «О программе» не имеет своей страницы: нажатие сразу открывает окно с описанием и кнопкой обновления
                 for (int i = 1; i <= P_COUNT; i++) {
                     final int p = i;
+                    if (p == P_ABOUT) { menuRows.add(row(pageName(i), this::updStatusLabel, this::showAbout)); continue; }
                     menuRows.add(row(pageName(i), () -> "", () -> openPage(p)));
                 }
         }
@@ -748,10 +749,6 @@ public class SettingsActivity extends Activity {
 
     // ------------------------------------------------------------ о приложении и обновлениях
     static final String GITHUB = "https://github.com/Ronis759/Noxis_TV_Launcher";
-
-    private void buildAbout() {
-        row(L.t("Проверить обновление"), this::updStatusLabel, this::showAbout);
-    }
 
     private long versionCode() {
         try { return (long) getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (Throwable e) { return 0; }

@@ -21,7 +21,7 @@ android {
         targetSdk = 34
         // В GitHub Actions versionCode растёт с каждым запуском: иначе Android не поставит новую сборку поверх установленной
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
-        versionName = "1.2.0"
+        versionName = "1.2.1"
         // Обновления можно предлагать только сборкам, подписанным постоянным ключом (keystore.properties, см. README):
         // APK, подписанный временным отладочным ключом, новую версию поверх себя не установит
         buildConfigField("boolean", "UPDATES_ENABLED", (ksProps.getProperty("storeFile") != null).toString())
