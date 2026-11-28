@@ -11,6 +11,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -64,7 +65,7 @@ public class SettingsActivity extends Activity {
         if (col.getChildCount() > 0) col.getChildAt(0).requestFocus();
     }
 
-    private static final int P_HOME = 1, P_APPS = 2, P_BG = 3, P_WEATHER = 4, P_SAFE = 5, P_BACKUP = 6, P_SYS = 7, P_COUNT = 7;
+    private static final int P_HOME = 1, P_APPS = 2, P_BG = 3, P_WEATHER = 4, P_SAFE = 5, P_BACKUP = 6, P_SYS = 7, P_ABOUT = 8, P_COUNT = 8;
     private int page;                      // 0 — список разделов, иначе номер раздела
     private TextView titleTv;
     private final List<GlassView> menuRows = new ArrayList<>();
@@ -78,6 +79,7 @@ public class SettingsActivity extends Activity {
             case P_SAFE: return L.t("Защита");
             case P_BACKUP: return L.t("Резервное копирование");
             case P_SYS: return L.t("Системные настройки");
+            case P_ABOUT: return L.t("О приложении");
             default: return L.t("Настройки лаунчера");
         }
     }
@@ -96,6 +98,7 @@ public class SettingsActivity extends Activity {
             case P_SAFE: buildSafe(); break;
             case P_BACKUP: buildBackup(); break;
             case P_SYS: buildSys(); break;
+            case P_ABOUT: buildAbout(); break;
             default:
                 for (int i = 1; i <= P_COUNT; i++) {
                     final int p = i;
@@ -273,8 +276,6 @@ public class SettingsActivity extends Activity {
         divider();
         row(L.t("Запускать выбранное приложение при включении устройства"), this::autoLabel, this::askAutoApp);
         toggle(L.t("Запускать выбранное приложение при выходе из сна"), prefs::wakeApp, v -> { prefs.setWakeApp(v); if (v) prefs.setWakeHome(false); });
-        divider();
-        row(L.t("О приложении"), () -> L.t("версия ") + versionName(), this::showAbout);
     }
 
     interface Getter { boolean get(); }
@@ -745,18 +746,96 @@ public class SettingsActivity extends Activity {
                 new String[]{L.t("ОК")}, i -> {}).show();
     }
 
-    // ------------------------------------------------------------ о приложении
-    static final String GITHUB = "https://github.com/J0NGLES/Simple-TV-Launcher";
-    static final String FORUM = "https://4pda.to/forum/index.php?showtopic=1129772";
+    // ------------------------------------------------------------ о приложении и обновлениях
+    static final String GITHUB = "https://github.com/Ronis759/Noxis_TV_Launcher";
+
+    private void buildAbout() {
+        row(L.t("О программе"), () -> "", this::showAbout);
+        row(L.t("Проверить обновление"), this::updStatusLabel, this::checkUpdates);
+    }
+
+    private long versionCode() {
+        try { return (long) getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (Throwable e) { return 0; }
+    }
 
     private void showAbout() {
         StringBuilder sb = new StringBuilder();
-        sb.append(L.t("Версия: ")).append(versionName());
-        sb.append("\n").append(L.t("Автор: ")).append("dns-25");
-        if (!GITHUB.isEmpty()) sb.append("\nGitHub: ").append(GITHUB);
-        sb.append("\n4PDA: ").append(FORUM);
-        // ссылки только текстом: с телевизора их всё равно никто не откроет
+        sb.append(L.t("Лёгкий лаунчер для Android TV: плитки приложений, погода, обои, эффект «матового стекла»."));
+        sb.append("\n\n").append(L.t("Версия: ")).append(versionName()).append(" (").append(L.t("сборка ")).append(versionCode()).append(")");
+        sb.append("\nGitHub: ").append(GITHUB);
+        sb.append("\n\n").append(L.t("Основан на Simple TV Launcher (MIT, © J0NGLES). Анимации — CleanYourTV (MIT, © Gathin)."));
         GlassDialog.info(this, "Noxis TV Launcher", sb.toString(), new String[]{L.t("Закрыть")}, i -> {}).show();
+    }
+
+    /** Статус в строке «Проверить обновление»: найденное раньше обновление видно и без интернета, даже после перезапуска. */
+    private String updStatusLabel() {
+        Updater.Info i = Updater.Info.decode(prefs.raw().getString("upd_info", ""));
+        if (i != null && i.code > Updater.installedCode(this)) return L.t("доступна сборка ") + i.code;
+        long t = prefs.raw().getLong("upd_t", 0);
+        if (t > 0) return L.t("установлена последняя сборка (проверено ") + fmtTime(t) + ")";
+        return L.t("ещё не проверялось");
+    }
+
+    private String fmtTime(long ms) {
+        return new java.text.SimpleDateFormat("dd.MM HH:mm", L.locale()).format(new java.util.Date(ms));
+    }
+
+    private void checkUpdates() {
+        if (!BuildConfig.UPDATES_ENABLED) {
+            toast(L.t("Эта сборка подписана временным ключом — обновление поверх неё не установится"));
+            return;
+        }
+        toast(L.t("Проверка обновлений…"));
+        Weather.IO.execute(() -> {
+            try {
+                final Updater.Info info = Updater.fetch();
+                final long mine = Updater.installedCode(this);
+                final boolean newer = info != null && info.code > mine;
+                if (newer) prefs.raw().edit().putString("upd_info", info.encode()).apply();
+                else prefs.raw().edit().remove("upd_info").apply();
+                prefs.raw().edit().putLong("upd_t", System.currentTimeMillis()).apply();
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    refresh();
+                    if (info == null) toast(L.t("В последнем релизе нет APK-файла"));
+                    else if (newer) askUpdate(info, mine);
+                    else toast(L.t("Установлена последняя версия"));
+                });
+            } catch (final Exception e) {
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    toast(L.t("Не удалось проверить обновления: ") + (e.getMessage() == null ? L.t("Ошибка сети") : e.getMessage()));
+                    refresh();
+                });
+            }
+        });
+    }
+
+    private void askUpdate(final Updater.Info info, final long mine) {
+        String text = L.t("Установлена: сборка ") + mine + " (" + versionName() + ")"
+                + "\n" + L.t("Доступна: сборка ") + info.code + (info.name.isEmpty() ? "" : " (" + info.name + ")")
+                + "\n\n" + L.t("Скачать и установить обновление?");
+        GlassDialog.info(this, L.t("Доступно обновление"), text,
+                new String[]{L.t("Скачать и установить"), L.t("Закрыть")}, i -> { if (i == 0) downloadUpdate(info); }).show();
+    }
+
+    private void downloadUpdate(final Updater.Info info) {
+        toast(L.t("Загрузка обновления…"));
+        Weather.IO.execute(() -> {
+            try {
+                final File f = Updater.download(this, info);
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    String err = Updater.install(this, f);
+                    toast(err == null ? L.t("Запускаю установку…") : err);
+                });
+            } catch (final Exception e) {
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    toast(L.t("Не удалось скачать обновление: ") + (e.getMessage() == null ? L.t("Ошибка сети") : e.getMessage()));
+                });
+            }
+        });
     }
 
     private String[] unitNames() {
