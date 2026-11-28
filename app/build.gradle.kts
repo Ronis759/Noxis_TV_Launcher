@@ -19,7 +19,8 @@ android {
         applicationId = "tv.noxis.launcher"
         minSdk = 24
         targetSdk = 34
-        versionCode = 1
+        // В GitHub Actions versionCode растёт с каждым запуском: иначе Android не поставит новую сборку поверх установленной
+        versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
         versionName = "1.0"
     }
 
