@@ -79,7 +79,7 @@ public class SettingsActivity extends Activity {
             case P_SAFE: return L.t("Защита");
             case P_BACKUP: return L.t("Резервное копирование");
             case P_SYS: return L.t("Системные настройки");
-            case P_ABOUT: return L.t("О лаунчере");
+            case P_ABOUT: return L.t("О программе");
             default: return L.t("Настройки лаунчера");
         }
     }
@@ -750,8 +750,7 @@ public class SettingsActivity extends Activity {
     static final String GITHUB = "https://github.com/Ronis759/Noxis_TV_Launcher";
 
     private void buildAbout() {
-        row(L.t("О программе"), () -> "", this::showAbout);
-        row(L.t("Проверить обновление"), this::updStatusLabel, this::checkUpdates);
+        row(L.t("Проверить обновление"), this::updStatusLabel, this::showAbout);
     }
 
     private long versionCode() {
@@ -764,7 +763,8 @@ public class SettingsActivity extends Activity {
         sb.append("\n\n").append(L.t("Версия: ")).append(versionName()).append(" (").append(L.t("сборка ")).append(versionCode()).append(")");
         sb.append("\nGitHub: ").append(GITHUB);
         sb.append("\n\n").append(L.t("Основан на Simple TV Launcher (MIT, © J0NGLES). Анимации — CleanYourTV (MIT, © Gathin)."));
-        GlassDialog.info(this, "Noxis TV Launcher", sb.toString(), new String[]{L.t("Закрыть")}, i -> {}).show();
+        GlassDialog.info(this, "Noxis TV Launcher", sb.toString(),
+                new String[]{L.t("Выйти"), L.t("Проверить обновление")}, i -> { if (i == 1) checkUpdates(); }).show();
     }
 
     /** Статус в строке «Проверить обновление»: найденное раньше обновление видно и без интернета, даже после перезапуска. */
