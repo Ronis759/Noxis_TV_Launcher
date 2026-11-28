@@ -79,7 +79,7 @@ public class SettingsActivity extends Activity {
             case P_SAFE: return L.t("Защита");
             case P_BACKUP: return L.t("Резервное копирование");
             case P_SYS: return L.t("Системные настройки");
-            case P_ABOUT: return L.t("О приложении");
+            case P_ABOUT: return L.t("О лаунчере");
             default: return L.t("Настройки лаунчера");
         }
     }

@@ -459,5 +459,6 @@ final class LDict {
         m.put("\u0441\u0441\u044b\u043b\u043a\u0430 \u043d\u0430 APK \u043d\u0435 https", "the APK link is not https");
         m.put("\u043e\u0442\u0432\u0435\u0442 \u0441\u043b\u0438\u0448\u043a\u043e\u043c \u0431\u043e\u043b\u044c\u0448\u043e\u0439", "response is too large");
         m.put("\u0444\u0430\u0439\u043b \u0441\u043b\u0438\u0448\u043a\u043e\u043c \u0431\u043e\u043b\u044c\u0448\u043e\u0439", "the file is too large");
+        m.put("\u041e \u043b\u0430\u0443\u043d\u0447\u0435\u0440\u0435", "About the launcher");
     }
 }
